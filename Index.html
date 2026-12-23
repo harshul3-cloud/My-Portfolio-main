@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harshul Shah — Build • Learn • Innovate</title>
+  <meta name="description" content="Interactive 3D Koi Pond portfolio of Harshul Shah — 11th-grade Science student, IIT-JEE Aspirant, and AI Developer." />
+  <meta name="keywords" content="Harshul Shah, Harshul Shah Portfolio, Harsh AI, IIT JEE, Web Developer, 3D Koi Pond" />
+  <meta name="author" content="Harshul Shah" />
+  <meta property="og:title" content="Harshul Shah — Interactive 3D Koi Pond Portfolio" />
+  <meta property="og:description" content="11th-grade Science student, IIT-JEE Aspirant, and AI Builder. Explore Harsh AI, JARVIS, and interactive 3D web projects." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="pond-bg.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.16);
+      --glass-border: rgba(255, 255, 255, 0.36);
+      --glass-hover: rgba(255, 255, 255, 0.28);
+      --text-main: #ffffff;
+      --text-soft: rgba(255, 255, 255, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      background-color: #0284c7;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .pond-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image: url("pond-bg.png");
+      background-size: cover;
+      background-position: center;
+      transition: filter 0.6s ease;
+    }
+
+    #refraction-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      transition: filter 0.6s ease;
+    }
+
+    body.night-pond .pond-fallback,
+    body.night-pond #refraction-canvas {
+      filter: brightness(0.45) hue-rotate(15deg) saturate(1.2);
+    }
+
+    #three-koi-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #surface-ripple-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .ui-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      padding: 16px 4%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    header > * {
+      pointer-events: auto;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-shadow: 0 2px 10px rgba(0, 45, 90, 0.5);
+      white-space: nowrap;
+    }
+
+    .hs-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.74rem;
+    }
+
+    .nav-pill-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      padding: 4px 6px;
+      border-radius: 999px;
+      box-shadow: 0 8px 28px rgba(0, 45, 90, 0.22);
+    }
+
+    .nav-pill-bar a {
+      color: var(--text-soft);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .nav-pill-bar a:hover,
+    .nav-pill-bar a.active {
+      background: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .theme-btn {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      color: #ffffff;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+
+    .theme-btn:hover {
+      transform: rotate(25deg) scale(1.06);
+    }
+
+    .side-dots {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .dot-link {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      background: transparent;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .dot-link.active {
+      background: #ffffff;
+      transform: scale(1.28);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+    }
+
+    section.snap-section {
+      min-height: 105vh;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 100px 6% 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+
+    .signature-wrap {
+      width: min(330px, 76vw);
+      margin-bottom: -6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .signature-svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 0 10px rgba(186, 230, 253, 0.65));
+    }
+
+    .sig-path {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.92);
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+      will-change: stroke-dashoffset;
+      animation: penDraw 3.5s cubic-bezier(0.25, 0.1, 0.25, 1) 0.8s forwards;
+    }
+
+    .sig-underline {
+      fill: none;
+      stroke: rgba(165, 243, 252, 0.85);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-dasharray: 320;
+      stroke-dashoffset: 320;
+      will-change: stroke-dashoffset;
+      animation: penDraw 0.7s ease-out 3s forwards;
+    }
+
+    .signature-wrap.replay .sig-path,
+    .signature-wrap.replay .sig-underline {
+      animation: none;
+    }
+
+    @keyframes penDraw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .hero-identity-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .avatar-stage {
+      position: relative;
+      width: clamp(98px, 15vw, 132px);
+      height: clamp(98px, 15vw, 132px);
+      perspective: 600px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .avatar-ring {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(103, 232, 249, 0.45));
+      box-shadow: 0 16px 36px rgba(0, 45, 90, 0.34), 0 0 26px rgba(186, 230, 253, 0.5);
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out, box-shadow 0.3s ease;
+      animation: gentleHeadBob 4.2s infinite ease-in-out;
+    }
+
+    @keyframes gentleHeadBob {
+      0%, 100% { transform: translateY(0px) rotateZ(0deg); }
+      35% { transform: translateY(-5px) rotateZ(-2deg); }
+      70% { transform: translateY(-2px) rotateZ(2deg); }
+    }
+
+    .avatar-ring.pop-react {
+      animation: avatarSquishPop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
+      box-shadow: 0 18px 42px rgba(0, 45, 90, 0.4), 0 0 36px rgba(255, 255, 255, 0.85);
+    }
+
+    @keyframes avatarSquishPop {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.14, 0.9) rotate(-6deg); }
+      60% { transform: scale(0.95, 1.08) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .avatar-clip {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(8, 48, 86, 0.5);
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+
+    .avatar-ring.pop-react .avatar-img {
+      transform: scale(1.08);
+      filter: brightness(1.08) contrast(1.05);
+    }
+
+    .avatar-clip::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+      transform: translateX(-140%);
+      animation: periodicBlinkGloss 5.5s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes periodicBlinkGloss {
+      0%, 78% { transform: translateX(-140%); }
+      92%, 100% { transform: translateX(140%); }
+    }
+
+    .avatar-fallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 1px;
+    }
+
+    .hero-eyebrow {
+      font-size: clamp(1.05rem, 1.9vw, 1.35rem);
+      font-weight: 500;
+      color: #cffafe;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 14px rgba(0, 180, 230, 0.45);
+    }
+
+    .hero-name {
+      font-size: clamp(2.6rem, 6vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin-bottom: 10px;
+      color: #ffffff;
+      filter: drop-shadow(0 4px 18px rgba(0, 75, 135, 0.28));
+    }
+
+    .hero-name span {
+      background: linear-gradient(180deg, #e0f7fa 0%, #80deea 55%, #4dd0e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(103, 232, 249, 0.55));
+    }
+
+    .hero-tagline {
+      font-size: clamp(0.92rem, 1.5vw, 1.12rem);
+      letter-spacing: 3px;
+      font-weight: 500;
+      color: var(--text-soft);
+      text-shadow: 0 2px 12px rgba(0, 45, 90, 0.55);
+    }
+
+    .explore-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      padding: 13px 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 45, 90, 0.22), inset 0 0 14px rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: all 0.28s ease;
+    }
+
+    .explore-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+      transform: translateY(-2px);
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 48px;
+      left: 6%;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-shadow: 0 2px 10px rgba(0, 45, 90, 0.55);
+    }
+
+    .mouse-outline {
+      width: 20px;
+      height: 32px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      display: flex;
+      justify-content: center;
+      padding-top: 5px;
+    }
+
+    .mouse-wheel {
+      width: 2.5px;
+      height: 6px;
+      border-radius: 2px;
+      background: #ffffff;
+      animation: wheelScroll 1.6s infinite ease-in-out;
+    }
+
+    @keyframes wheelScroll {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(8px); opacity: 0; }
+    }
+
+    .sec-header {
+      margin-bottom: 22px;
+    }
+
+    .sec-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+      text-shadow: 0 2px 10px rgba(0, 45, 90, 0.5);
+    }
+
+    .sec-title {
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 800;
+      text-shadow: 0 3px 18px rgba(0, 45, 90, 0.5);
+    }
+
+    .horizontal-track {
+      display: flex;
+      gap: 22px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 12px calc(50% - min(42.5vw, 180px)) 24px;
+      scrollbar-width: none;
+    }
+
+    .horizontal-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .slide-card {
+      flex: 0 0 min(85vw, 360px);
+      scroll-snap-align: center;
+      background: rgba(8, 48, 86, 0.36);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 28px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 45px rgba(0, 40, 80, 0.28);
+      transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .slide-card:hover {
+      transform: translateY(-5px);
+      background: rgba(8, 48, 86, 0.5);
+      border-color: #ffffff;
+    }
+
+    .card-num {
+      font-family: monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #bae6fd;
+      margin-bottom: 10px;
+    }
+
+    .card-h {
+      font-size: 1.42rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .card-p {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--text-soft);
+      margin-bottom: 22px;
+    }
+
+    .card-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .card-action:hover {
+      background: #ffffff;
+      color: #0369a1;
+    }
+
+    .archive-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dial-scrubber {
+      max-width: 460px;
+      width: 100%;
+      margin: 8px auto 0;
+      background: rgba(8, 48, 86, 0.4);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 12px 20px;
+    }
+
+    .dial-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+
+    .dial-labels span {
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .dial-labels span.active {
+      background: #ffffff;
+      color: #0369a1;
+    }
+
+    .dial-slider {
+      width: 100%;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .mini-console {
+      background: rgba(3, 35, 65, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 14px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      min-height: 82px;
+      margin-bottom: 12px;
+    }
+
+    .console-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: #ffffff;
+      color: #0369a1;
+    }
+
+    .glass-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 22px;
+    }
+
+    .glass-card {
+      background: rgba(8, 48, 86, 0.36);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 18px 40px rgba(0, 40, 80, 0.24);
+      transition: transform 0.3s ease, background 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-4px);
+      background: rgba(8, 48, 86, 0.5);
+    }
+
+    footer {
+      text-align: center;
+      padding: 28px 20px;
+      font-size: 0.84rem;
+      color: var(--text-soft);
+      text-shadow: 0 2px 8px rgba(0, 40, 80, 0.5);
+    }
+
+    @media (max-width: 600px) {
+      .brand-mark span:last-child { display: none; }
+      .nav-pill-bar a { font-size: 0.75rem; padding: 5px 9px; }
+      .side-dots { right: 10px; }
+      .hero-identity-row { gap: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="pond-fallback"></div>
+  <canvas id="refraction-canvas"></canvas>
+  <div id="three-koi-canvas"></div>
+  <canvas id="surface-ripple-canvas"></canvas>
+
+  <div class="side-dots" id="sideDots">
+    <a href="#home" class="dot-link active" aria-label="Home"></a>
+    <a href="#projects" class="dot-link" aria-label="Projects"></a>
+    <a href="#about" class="dot-link" aria-label="About"></a>
+    <a href="#contact" class="dot-link" aria-label="Contact"></a>
+  </div>
+
+  <div class="ui-layer">
+    <header>
+      <a href="#home" class="brand-mark">
+        <span class="hs-icon">HS</span>
+        <span>Harshul Shah</span>
+      </a>
+
+      <nav class="nav-pill-bar">
+        <a href="#home" class="active">Home</a>
+        <a href="#projects">Projects</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <button class="theme-btn" id="themeBtn" title="Switch Day / Night Water">☀️</button>
+    </header>
+
+    <section id="home" class="snap-section">
+      <div class="signature-wrap" id="sigWrap" onclick="replaySignature()" title="Tap to replay signature">
+        <svg class="signature-svg" viewBox="0 0 380 86" aria-label="Harshul signature">
+          <path class="sig-path" d="M 18 64 C 24 40, 32 18, 36 14 C 32 34, 24 56, 22 65 M 16 42 C 30 39, 46 36, 56 32 C 62 24, 66 15, 68 13 C 62 34, 54 56, 54 64 C 58 52, 68 42, 76 42 C 82 42, 80 54, 74 58 C 70 61, 66 57, 70 50 C 74 44, 82 43, 84 52 C 85 59, 90 61, 96 54 C 102 47, 106 41, 108 41 C 106 49, 104 57, 106 60 C 109 62, 116 54, 122 47 C 127 42, 134 42, 133 48 C 132 54, 125 57, 131 61 C 137 64, 146 58, 152 46 C 158 32, 165 16, 168 13 C 162 34, 154 55, 154 63 C 158 51, 168 42, 175 43 C 181 44, 179 56, 183 60 C 187 63, 194 56, 199 45 C 197 53, 197 60, 202 61 C 207 62, 213 54, 217 45 C 215 54, 216 61, 222 61 C 229 61, 241 44, 248 24 C 253 12, 250 10, 244 22 C 237 38, 234 56, 241 62 C 248 67, 262 60, 276 52" />
+          <path class="sig-underline" d="M 22 74 C 95 68, 185 67, 272 71" />
+        </svg>
+      </div>
+
+      <div class="hero-identity-row">
+        <div class="avatar-stage" id="avatarStage" onclick="reactAvatar()" title="Tap avatar">
+          <div class="avatar-ring" id="avatarRing">
+            <div class="avatar-clip">
+              <img
+                src="avatar.png"
+                alt="Harshul Shah"
+                class="avatar-img"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="avatar-fallback">HS</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="hero-eyebrow">Hi, I'm</div>
+          <h1 class="hero-name">Harshul <span>Shah</span></h1>
+          <div class="hero-tagline">Build &bull; Learn &bull; Innovate</div>
+        </div>
+      </div>
+
+      <a href="#projects" class="explore-btn">Explore My Work &rarr;</a>
+
+      <a href="#projects" class="scroll-indicator">
+        <span class="mouse-outline"><span class="mouse-wheel"></span></span>
+        <span>Scroll Down</span>
+      </a>
+    </section>
+
+    <section id="projects" class="snap-section">
+      <div class="sec-header">
+        <div class="sec-kicker">Selected Works &bull; Swipe or Use Dial</div>
+        <h2 class="sec-title">Projects &amp; AI Builds</h2>
+      </div>
+
+      <div class="horizontal-track" id="projectTrack">
+        <div class="slide-card">
+          <div>
+            <div class="card-num">00 / ARTIFICIAL INTELLIGENCE</div>
+            <h3 class="card-h">Harsh AI</h3>
+            <p class="card-p">
+              An interactive browser-based AI assistant built for instant answers, problem-solving, and everyday productivity.
+            </p>
+          </div>
+          <a href="https://harshul3-cloud.github.io/Harsh-ai/" target="_blank" rel="noopener noreferrer" class="card-action">
+            Launch Harsh AI &rarr;
+          </a>
+        </div>
+
+        <div class="slide-card">
+          <div>
+            <div class="card-num">01 / PYTHON &amp; AUTOMATION</div>
+            <h3 class="card-h">Personal JARVIS</h3>
+            <p class="card-p">
+              A custom voice-activated assistant engineered in Python with Gemini API, local JSON memory, and Android automation.
+            </p>
+          </div>
+          <a href="https://github.com/harshul3-cloud" target="_blank" rel="noopener noreferrer" class="card-action">
+            View on GitHub &rarr;
+          </a>
+        </div>
+
+        <div class="slide-card">
+          <div>
+            <div class="card-num">02 / INTERACTIVE DESK</div>
+            <h3 class="card-h">Ask Mini-JARVIS</h3>
+            <div class="mini-console" id="consoleScreen">
+              &gt; System online. Tap anywhere on the water for glass refraction ripples &amp; fluid 3D koi reactions!
+            </div>
+          </div>
+          <div class="console-chips">
+            <button class="chip-btn" onclick="askDesk('jee')">📚 JEE Prep</button>
+            <button class="chip-btn" onclick="askDesk('ai')">🤖 Harsh AI</button>
+            <button class="chip-btn" onclick="askDesk('koi')">🐟 3D Koi</button>
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div>
+            <div class="card-num">03 / PORTFOLIO ARCHIVES</div>
+            <h3 class="card-h">Earlier Portfolios</h3>
+            <p class="card-p">
+              Explore my v1.0 dark-cyan developer site and v2.0 interactive edition archived on GitHub Pages.
+            </p>
+          </div>
+          <div class="archive-btns">
+            <a href="https://harshul3-cloud.github.io/My-portfolio-/" target="_blank" rel="noopener noreferrer" class="card-action">
+              v1.0 Classic ↗
+            </a>
+            <a href="https://harshul3-cloud.github.io/My-portfolio-old-2/" target="_blank" rel="noopener noreferrer" class="card-action">
+              v2.0 Edition ↗
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="dial-scrubber">
+        <div class="dial-labels" id="dialLabels">
+          <span class="active" onclick="slideToCard(0)">00</span>
+          <span onclick="slideToCard(1)">01</span>
+          <span onclick="slideToCard(2)">02</span>
+          <span onclick="slideToCard(3)">03</span>
+        </div>
+        <input type="range" min="0" max="3" value="0" class="dial-slider" id="dialSlider" oninput="slideToCard(parseInt(this.value))" />
+      </div>
+    </section>
+
+    <section id="about" class="snap-section">
+      <div class="sec-header">
+        <div class="sec-kicker">Journey &amp; Milestones</div>
+        <h2 class="sec-title">About &amp; Achievements</h2>
+      </div>
+
+      <div class="glass-grid">
+        <div class="glass-card">
+          <div>
+            <div class="card-num">11TH GRADE SCIENCE &bull; IIT-JEE</div>
+            <h3 class="card-h">Academic Focus</h3>
+            <p class="card-p" style="margin-bottom:0;">
+              Focused on mastering core concepts in Physics, Chemistry, and Mathematics while maintaining top school standing and building AI tools.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div>
+            <div class="card-num">PUBLIC SPEAKING</div>
+            <h3 class="card-h">Won Debate Certificate</h3>
+            <p class="card-p" style="margin-bottom:0;">
+              Awarded primary certification for structured argumentation, clarity, and presentation skills in school debate competitions.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div>
+            <div class="card-num">MATHEMATICS &amp; EXHIBITION</div>
+            <h3 class="card-h">Maths Project &amp; Exhibition</h3>
+            <p class="card-p" style="margin-bottom:0;">
+              Recognized with official certification for analytical problem-solving and demonstrating applied mathematical models at the annual exhibition.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="snap-section" style="min-height: 85vh;">
+      <div class="sec-header">
+        <div class="sec-kicker">Connect</div>
+        <h2 class="sec-title">Let's Build Something</h2>
+      </div>
+
+      <div class="glass-grid" style="max-width: 740px;">
+        <div class="glass-card">
+          <div>
+            <div class="card-num">OPEN SOURCE &amp; CODE</div>
+            <h3 class="card-h">GitHub (@harshul3-cloud)</h3>
+            <p class="card-p">
+              Follow my repositories, check out my latest Python and web experiments, or star my projects.
+            </p>
+          </div>
+          <a href="https://github.com/harshul3-cloud" target="_blank" rel="noopener noreferrer" class="card-action">
+            Visit GitHub Profile &rarr;
+          </a>
+        </div>
+
+        <div class="glass-card">
+          <div>
+            <div class="card-num">INTERACTIVE WEB APP</div>
+            <h3 class="card-h">Try Harsh AI</h3>
+            <p class="card-p">
+              Test my live AI assistant directly in your browser.
+            </p>
+          </div>
+          <a href="https://harshul3-cloud.github.io/Harsh-ai/" target="_blank" rel="noopener noreferrer" class="card-action">
+            Open Harsh AI &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Built by <strong>Harshul Shah</strong> &bull; 3D Koi Model by 7PLUS (CC-BY) &bull; Tap water to interact
+    </footer>
+  </div>
+  <script>
+    /* =========================================================
+       0. SIGNATURE REPLAY & SINGLE-PHOTO AVATAR INTERACTIVITY
+       ========================================================= */
+    function replaySignature() {
+      const wrap = document.getElementById("sigWrap");
+      wrap.classList.add("replay");
+      void wrap.offsetWidth;
+      wrap.classList.remove("replay");
+    }
+
+    function reactAvatar() {
+      const ring = document.getElementById("avatarRing");
+      ring.classList.remove("pop-react");
+      void ring.offsetWidth;
+      ring.classList.add("pop-react");
+    }
+
+    /* =========================================================
+       1. WEBGL OPTICAL WATER REFRACTION SHADER ON pond-bg.png
+       ========================================================= */
+    const refCanvas = document.getElementById("refraction-canvas");
+    const gl = refCanvas.getContext("webgl");
+    const MAX_WAVES = 8;
+    const waveQueue = Array.from({ length: MAX_WAVES }, () => ({ x: -10, y: -10, time: -100, amp: 0 }));
+    let waveIndex = 0;
+
+    function triggerRefractionWave(clientX, clientY, strength = 1.0) {
+      waveQueue[waveIndex] = {
+        x: clientX,
+        y: window.innerHeight - clientY,
+        time: performance.now() * 0.001,
+        amp: strength
+      };
+      waveIndex = (waveIndex + 1) % MAX_WAVES;
+    }
+
+    if (gl) {
+      const vs = `
+        attribute vec2 a_pos;
+        varying vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          v_uv.y = 1.0 - v_uv.y;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const fs = `
+        precision highp float;
+        uniform sampler2D u_tex;
+        uniform vec2 u_res;
+        uniform vec2 u_texRes;
+        uniform float u_time;
+        uniform vec4 u_waves[${MAX_WAVES}];
+        varying vec2 v_uv;
+
+        void main() {
+          float screenAspect = u_res.x / u_res.y;
+          float texAspect = u_texRes.x / u_texRes.y;
+          vec2 uv = v_uv;
+          if (screenAspect > texAspect) {
+            float scale = texAspect / screenAspect;
+            uv.y = (uv.y - 0.5) * scale + 0.5;
+          } else {
+            float scale = screenAspect / texAspect;
+            uv.x = (uv.x - 0.5) * scale + 0.5;
+          }
+
+          uv += vec2(sin(u_time * 0.45 + uv.y * 4.0), cos(u_time * 0.38 + uv.x * 4.0)) * 0.003;
+
+          vec2 fragPx = gl_FragCoord.xy;
+          float minDim = min(u_res.x, u_res.y);
+          vec2 totalDisplace = vec2(0.0);
+          float specularHighlight = 0.0;
+
+          for (int i = 0; i < ${MAX_WAVES}; i++) {
+            vec4 w = u_waves[i];
+            float dt = u_time - w.z;
+            if (dt > 0.0 && dt < 2.6 && w.w > 0.0) {
+              vec2 diff = fragPx - w.xy;
+              float dist = length(diff) / minDim;
+              float radius = dt * 0.38;
+              float band = dist - radius;
+
+              float envelope = exp(-band * band * 210.0) * exp(-dt * 1.35) * w.w;
+              float ripple = sin(band * 64.0) * envelope;
+
+              vec2 dir = normalize(diff + vec2(0.0001));
+              totalDisplace += dir * ripple * 0.038;
+
+              float crest = max(0.0, sin(band * 64.0 + 0.7)) * envelope;
+              specularHighlight += pow(crest, 2.0) * 0.68;
+            }
+          }
+
+          vec2 refractedUV = clamp(uv + totalDisplace, 0.002, 0.998);
+          float r = texture2D(u_tex, refractedUV + totalDisplace * 0.22).r;
+          float g = texture2D(u_tex, refractedUV).g;
+          float b = texture2D(u_tex, refractedUV - totalDisplace * 0.22).b;
+
+          vec3 col = vec3(r, g, b) + vec3(0.88, 0.98, 1.0) * specularHighlight;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function buildShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, buildShader(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, buildShader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+      const posLoc = gl.getAttribLocation(prog, "a_pos");
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+      const uRes = gl.getUniformLocation(prog, "u_res");
+      const uTexRes = gl.getUniformLocation(prog, "u_texRes");
+      const uTime = gl.getUniformLocation(prog, "u_time");
+      const uWaves = gl.getUniformLocation(prog, "u_waves");
+
+      let texW = 1920, texH = 1080, texReady = false;
+      const tex = gl.createTexture();
+      const img = new Image();
+      img.onload = () => {
+        texW = img.width;
+        texH = img.height;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        texReady = true;
+      };
+      img.src = "pond-bg.png";
+
+      function resizeRef() {
+        refCanvas.width = window.innerWidth;
+        refCanvas.height = window.innerHeight;
+        gl.viewport(0, 0, refCanvas.width, refCanvas.height);
+      }
+      window.addEventListener("resize", resizeRef);
+      resizeRef();
+
+      function renderRefraction() {
+        if (texReady) {
+          gl.uniform2f(uRes, refCanvas.width, refCanvas.height);
+          gl.uniform2f(uTexRes, texW, texH);
+          gl.uniform1f(uTime, performance.now() * 0.001);
+
+          const flatWaves = new Float32Array(MAX_WAVES * 4);
+          for (let i = 0; i < MAX_WAVES; i++) {
+            flatWaves[i * 4] = waveQueue[i].x;
+            flatWaves[i * 4 + 1] = waveQueue[i].y;
+            flatWaves[i * 4 + 2] = waveQueue[i].time;
+            flatWaves[i * 4 + 3] = waveQueue[i].amp;
+          }
+          gl.uniform4fv(uWaves, flatWaves);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        requestAnimationFrame(renderRefraction);
+      }
+      renderRefraction();
+    }
+
+    /* =========================================================
+       2. THREE.JS 3D KOI LOADER (Smooth Fluid Turning + Burst Dart)
+       ========================================================= */
+    const koiSwarm = [];
+    const mixers = [];
+
+    function shortestAngleDiff(current, target) {
+      let diff = (target - current + Math.PI) % (Math.PI * 2) - Math.PI;
+      return diff < -Math.PI ? diff + Math.PI * 2 : diff;
+    }
+
+    if (typeof THREE !== "undefined" && typeof THREE.GLTFLoader !== "undefined") {
+      const container = document.getElementById("three-koi-canvas");
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 10.2, 0.01);
+      camera.lookAt(0, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xe0f2fe, 1.45));
+      const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+      sunLight.position.set(5, 14, 3);
+      scene.add(sunLight);
+
+      const loader = new THREE.GLTFLoader();
+      const configs = [
+        { x: 0.8, z: -0.3, mult: 1.12, speed: 0.023, angle: 0.6 },
+        { x: -2.4, z: 1.5, mult: 0.86, speed: 0.019, angle: -2.2 },
+        { x: 2.6, z: -2.0, mult: 0.94, speed: 0.021, angle: 2.5 }
+      ];
+
+      configs.forEach((cfg) => {
+        loader.load("model.glb", (gltf) => {
+          const fishMesh = gltf.scene;
+          const box = new THREE.Box3().setFromObject(fishMesh);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const s = (7.2 / maxDim) * cfg.mult;
+
+          const fishWrapper = new THREE.Group();
+          fishMesh.scale.set(s, s, s);
+          fishWrapper.add(fishMesh);
+          fishWrapper.position.set(cfg.x, 0, cfg.z);
+          scene.add(fishWrapper);
+
+          let mixer = null;
+          let action = null;
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(fishMesh);
+            action = mixer.clipAction(gltf.animations[0]);
+            action.timeScale = 0.9 + Math.random() * 0.3;
+            action.play();
+            mixers.push(mixer);
+          }
+
+          koiSwarm.push({
+            mesh: fishWrapper,
+            action,
+            angle: cfg.angle,
+            targetAngle: cfg.angle,
+            speed: cfg.speed,
+            baseSpeed: cfg.speed,
+            phase: Math.random() * 6.28
+          });
+        });
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate3DKoi() {
+        const delta = clock.getDelta();
+        mixers.forEach((m) => m.update(delta));
+
+        const boundX = 6.2 * (window.innerWidth / window.innerHeight) + 2.8;
+        const boundZ = 7.2;
+
+        koiSwarm.forEach((k) => {
+          const speedRatio = k.speed / k.baseSpeed;
+          k.phase += 0.08 * speedRatio;
+          k.speed += (k.baseSpeed - k.speed) * 0.032;
+
+          if (k.action) {
+            k.action.timeScale = Math.min(2.6, 0.95 * speedRatio);
+          }
+
+          k.targetAngle += Math.sin(k.phase * 0.22) * 0.01;
+          const turnStep = shortestAngleDiff(k.angle, k.targetAngle);
+          k.angle += turnStep * 0.065;
+
+          k.mesh.position.x += Math.cos(k.angle) * k.speed;
+          k.mesh.position.z -= Math.sin(k.angle) * k.speed;
+          k.mesh.rotation.y = k.angle + Math.sin(k.phase) * 0.08;
+
+          if (k.mesh.position.x > boundX) k.mesh.position.x = -boundX;
+          if (k.mesh.position.x < -boundX) k.mesh.position.x = boundX;
+          if (k.mesh.position.z > boundZ) k.mesh.position.z = -boundZ;
+          if (k.mesh.position.z < -boundZ) k.mesh.position.z = boundZ;
+        });
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate3DKoi);
+      }
+      animate3DKoi();
+    }
+
+    /* =========================================================
+       3. FROSTED GLASS WATER-TAP RIPPLES, AVATAR TILT & PETALS
+       ========================================================= */
+    const rCanvas = document.getElementById("surface-ripple-canvas");
+    const rCtx = rCanvas.getContext("2d");
+    const avatarRingEl = document.getElementById("avatarRing");
+    let W, H;
+
+    function resize2D() {
+      W = rCanvas.width = window.innerWidth;
+      H = rCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize2D);
+    resize2D();
+
+    const glassRipples = [];
+    const splashDrops = [];
+
+    function spawnGlassTapRipple(x, y, isStrongTap) {
+      glassRipples.push({
+        x, y,
+        r: isStrongTap ? 10 : 6,
+        maxR: isStrongTap ? 125 : 58,
+        alpha: isStrongTap ? 0.92 : 0.45,
+        speed: isStrongTap ? 2.4 : 1.6,
+        thick: isStrongTap ? 2.8 : 1.5
+      });
+
+      if (isStrongTap) {
+        setTimeout(() => {
+          glassRipples.push({ x, y, r: 6, maxR: 88, alpha: 0.65, speed: 1.9, thick: 1.6 });
+        }, 110);
+
+        for (let i = 0; i < 10; i++) {
+          const ang = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.35;
+          const spd = 1.6 + Math.random() * 2.6;
+          splashDrops.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 1.8 + Math.random() * 2.0,
+            alpha: 0.95
+          });
+        }
+      }
+    }
+
+    const petals = Array.from({ length: 10 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      s: 4.2 + Math.random() * 3.5,
+      r: Math.random() * 6.28,
+      vr: (Math.random() - 0.5) * 0.018,
+      vx: 0.22 + Math.random() * 0.25,
+      vy: 0.12 + Math.random() * 0.18
+    }));
+
+    const glints = Array.from({ length: 14 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      phase: Math.random() * 6.28
+    }));
+
+    let lastMoveWave = 0;
+    function onPondInteract(clientX, clientY, isTap) {
+      if (avatarRingEl) {
+        const nx = (clientX / W - 0.5) * 22;
+        const ny = (clientY / H - 0.5) * -18;
+        avatarRingEl.style.transform = `rotateY(${nx}deg) rotateX(${ny}deg)`;
+      }
+
+      if (isTap) {
+        triggerRefractionWave(clientX, clientY, 1.25);
+        spawnGlassTapRipple(clientX, clientY, true);
+      } else {
+        const now = performance.now();
+        if (now - lastMoveWave > 100) {
+          triggerRefractionWave(clientX, clientY, 0.45);
+          spawnGlassTapRipple(clientX, clientY, false);
+          lastMoveWave = now;
+        }
+      }
+
+      const worldX = ((clientX / W) * 2 - 1) * 5.0;
+      const worldZ = ((clientY / H) * 2 - 1) * 3.8;
+      koiSwarm.forEach((k) => {
+        const dx = k.mesh.position.x - worldX;
+        const dz = k.mesh.position.z - worldZ;
+        if (Math.hypot(dx, dz) < 3.6) {
+          k.targetAngle = Math.atan2(-dz, dx) + (Math.random() - 0.5) * 0.3;
+          k.speed = isTap ? 0.095 : 0.052;
+        }
+      });
+    }
+
+    window.addEventListener("pointerdown", (e) => onPondInteract(e.clientX, e.clientY, true));
+    window.addEventListener("pointermove", (e) => onPondInteract(e.clientX, e.clientY, false));
+
+    function renderSurface() {
+      const t = performance.now() * 0.002;
+      rCtx.clearRect(0, 0, W, H);
+
+      glints.forEach((g) => {
+        const a = Math.max(0, Math.sin(t * 1.4 + g.phase));
+        if (a > 0.15) {
+          rCtx.save();
+          rCtx.translate(g.x, g.y);
+          rCtx.fillStyle = `rgba(255, 255, 255, ${a * 0.75})`;
+          rCtx.beginPath();
+          rCtx.arc(0, 0, 1.8, 0, Math.PI * 2);
+          rCtx.fill();
+          rCtx.restore();
+        }
+      });
+
+      petals.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.r += p.vr;
+        if (p.x > W + 20) p.x = -20;
+        if (p.y > H + 20) p.y = -20;
+        rCtx.save();
+        rCtx.translate(p.x, p.y);
+        rCtx.rotate(p.r);
+        rCtx.beginPath();
+        rCtx.ellipse(0, 0, p.s, p.s * 0.58, 0, 0, Math.PI * 2);
+        rCtx.fillStyle = "rgba(251, 207, 232, 0.78)";
+        rCtx.fill();
+        rCtx.restore();
+      });
+
+      for (let i = splashDrops.length - 1; i >= 0; i--) {
+        const d = splashDrops[i];
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vx *= 0.94;
+        d.vy *= 0.94;
+        d.alpha -= 0.028;
+        if (d.alpha <= 0) {
+          splashDrops.splice(i, 1);
+          continue;
+        }
+        rCtx.beginPath();
+        rCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        rCtx.fillStyle = `rgba(224, 242, 254, ${d.alpha})`;
+        rCtx.fill();
+      }
+
+      for (let i = glassRipples.length - 1; i >= 0; i--) {
+        const rp = glassRipples[i];
+        rp.r += rp.speed;
+        rp.alpha -= 0.018;
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) {
+          glassRipples.splice(i, 1);
+          continue;
+        }
+        const grad = rCtx.createRadialGradient(rp.x, rp.y, rp.r * 0.55, rp.x, rp.y, rp.r);
+        grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+        grad.addColorStop(0.85, `rgba(224, 247, 250, ${rp.alpha * 0.35})`);
+        grad.addColorStop(1, `rgba(255, 255, 255, ${rp.alpha * 0.85})`);
+
+        rCtx.beginPath();
+        rCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        rCtx.fillStyle = grad;
+        rCtx.fill();
+
+        rCtx.strokeStyle = `rgba(255, 255, 255, ${rp.alpha})`;
+        rCtx.lineWidth = rp.thick;
+        rCtx.stroke();
+      }
+
+      requestAnimationFrame(renderSurface);
+    }
+    renderSurface();
+
+    /* =========================================================
+       4. CENTERED SIDEWAYS TRACK + DIAL SCRUBBER SYNC
+       ========================================================= */
+    const projectTrack = document.getElementById("projectTrack");
+    const dialSlider = document.getElementById("dialSlider");
+    const dialLabels = document.querySelectorAll("#dialLabels span");
+
+    function updateDial(idx) {
+      dialSlider.value = idx;
+      dialLabels.forEach((lbl, i) => lbl.classList.toggle("active", i === idx));
+    }
+
+    function slideToCard(idx) {
+      updateDial(idx);
+      const cards = projectTrack.querySelectorAll(".slide-card");
+      if (cards[idx]) {
+        const centerOffset = cards[idx].offsetLeft - (projectTrack.clientWidth - cards[idx].offsetWidth) / 2;
+        projectTrack.scrollTo({ left: centerOffset, behavior: "smooth" });
+      }
+    }
+
+    projectTrack.addEventListener("scroll", () => {
+      const cards = projectTrack.querySelectorAll(".slide-card");
+      const trackCenter = projectTrack.scrollLeft + projectTrack.clientWidth / 2;
+      let closestIdx = 0;
+      let minDiff = Infinity;
+      cards.forEach((card, i) => {
+        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const diff = Math.abs(trackCenter - cardCenter);
+        if (diff < minDiff) {
+          minDiff = diff;
+          closestIdx = i;
+        }
+      });
+      updateDial(closestIdx);
+    }, { passive: true });
+
+    function askDesk(topic) {
+      const out = document.getElementById("consoleScreen");
+      if (topic === "jee") {
+        out.innerHTML = "&gt; <strong>JEE Prep:</strong> 11th Science student focused on Physics, Chemistry &amp; Maths.";
+      } else if (topic === "ai") {
+        out.innerHTML = "&gt; <strong>Harsh AI:</strong> Live browser AI assistant built from scratch.";
+      } else {
+        out.innerHTML = "&gt; <strong>3D Koi:</strong> Optical WebGL water refraction + fluid curved koi turning!";
+      }
+    }
+
+    /* =========================================================
+       5. DAY/NIGHT POND TOGGLE & VERTICAL DOT SYNC
+       ========================================================= */
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const isNight = document.body.classList.toggle("night-pond");
+      themeBtn.textContent = isNight ? "🌙" : "☀️";
+    });
+
+    const sections = document.querySelectorAll("section.snap-section");
+    const dots = document.querySelectorAll(".dot-link");
+    const navLinks = document.querySelectorAll(".nav-pill-bar a");
+
+    window.addEventListener("scroll", () => {
+      let current = "home";
+      sections.forEach((sec) => {
+        if (window.scrollY >= sec.offsetTop - 260) current = sec.id;
+      });
+      dots.forEach((d) => d.classList.toggle("active", d.getAttribute("href") === `#${current}`));
+      navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${current}`));
+    }, { passive: true });
+  </script>
+</body>
+</html>
