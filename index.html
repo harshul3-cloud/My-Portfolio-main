@@ -33,17 +33,29 @@
       scroll-behavior: smooth;
     }
 
-    body {
+         body {
       font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-      background-color: #0284c7;
+      background-color: #04325b;
       color: var(--text-main);
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
     }
 
-    .pond-fallback {
+    .pond-fallback,
+    #refraction-canvas,
+    #three-koi-canvas,
+    #surface-ripple-canvas {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      pointer-events: none;
+    }
+
+    .pond-fallback {
       z-index: 0;
       background-image: url("pond-bg.png");
       background-size: cover;
@@ -52,12 +64,7 @@
     }
 
     #refraction-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
       z-index: 1;
-      pointer-events: none;
       transition: filter 0.6s ease;
     }
 
@@ -67,21 +74,11 @@
     }
 
     #three-koi-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
       z-index: 2;
-      pointer-events: none;
     }
 
     #surface-ripple-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
       z-index: 3;
-      pointer-events: none;
     }
 
     .ui-layer {
